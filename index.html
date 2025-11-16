@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RPY Music Player</title>
+  <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet" />
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Poppins', sans-serif;
+    }
+
+    body {
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+      color: white;
+      min-height: 100vh;
+      padding-bottom: 100px;
+    }
+
+    /* ===========================
+       FIXED SEARCH BAR + FILTER
+       =========================== */
+    .search-filter {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 15px;
+      padding: 20px;
+      background: rgba(10, 15, 30, 0.85);
+      backdrop-filter: blur(15px);
+      box-shadow: 0 5px 20px rgba(0, 0, 0, 0.3);
+      z-index: 10000;
+    }
+
+    .search-filter input {
+      flex: 1;
+      max-width: 500px;
+      height: 50px;
+      padding: 6px 20px;
+      border-radius: 25px;
+      border: none;
+      outline: none;
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+      font-size: 16px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+      transition: all 0.3s ease;
+    }
+
+    .search-filter input:focus {
+      background: rgba(255, 255, 255, 0.15);
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+    }
+
+    .search-filter input::placeholder {
+      color: rgba(255, 255, 255, 0.6);
+    }
+
+    .filter-dropdown {
+      position: relative;
+    }
+
+    .filter-btn {
+      background: rgba(255, 255, 255, 0.1);
+      border: none;
+      border-radius: 50%;
+      width: 50px;
+      height: 50px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+      color: #fff;
+      font-size: 22px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+      transition: all 0.3s ease;
+    }
+
+    .filter-btn:hover {
+      background: rgba(255, 255, 255, 0.2);
+      transform: scale(1.05);
+    }
+
+    .filter-menu {
+      position: absolute;
+      right: 0;
+      top: 60px;
+      min-width: 200px;
+      background: rgba(20, 25, 45, 0.95);
+      padding: 10px;
+      border-radius: 15px;
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      backdrop-filter: blur(15px);
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+      z-index: 10001;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .filter-menu.show {
+      display: flex;
+    }
+
+    .filter-menu button {
+      background: none;
+      border: none;
+      color: #fff;
+      padding: 12px 15px;
+      font-size: 15px;
+      text-align: left;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .filter-menu button:hover {
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    /* Song list pushed down so search bar does not overlap */
+    .song-list {
+      margin-top: 110px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 15px;
+      padding: 20px 15px 100px;
+    }
+
+    .song-item {
+      background: rgba(255, 255, 255, 0.08);
+      width: 100%;
+      max-width: 600px;
+      border-radius: 15px;
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      padding: 15px;
+      cursor: pointer;
+      transition: 0.3s;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .song-item:hover {
+      background: rgba(255, 255, 255, 0.15);
+      transform: translateY(-3px);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+    }
+
+    .song-item.active {
+      background: rgba(29, 185, 84, 0.2);
+      border: 1px solid rgba(29, 185, 84, 0.3);
+    }
+
+    .song-item img {
+      width: 70px;
+      height: 70px;
+      border-radius: 12px;
+      object-fit: cover;
+      border: 2px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .song-details h3 {
+      font-size: 18px;
+      margin-bottom: 5px;
+    }
+
+    .song-details p {
+      font-size: 14px;
+      color: rgba(255, 255, 255, 0.7);
+    }
+
+    /* ===========================
+         PLAYER BOTTOM FIXED
+       =========================== */
+    .music-player {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      background: rgba(10, 15, 30, 0.95);
+      width: 100%;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(15px);
+      box-shadow: 0 -5px 20px rgba(0, 0, 0, 0.3);
+      z-index: 9999;
+    }
+
+    .progress-container {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.1);
+      cursor: pointer;
+    }
+
+    .progress-bar {
+      height: 100%;
+      background: linear-gradient(90deg, #1db954, #1ed760);
+      width: 0%;
+      transition: width 0.1s linear;
+    }
+
+    .music-info {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      flex: 1;
+    }
+
+    .music-cover img {
+      width: 55px;
+      height: 55px;
+      border-radius: 10px;
+      object-fit: cover;
+      box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+    }
+
+    .music-details h4 {
+      font-size: 16px;
+      margin-bottom: 5px;
+    }
+
+    .music-details p {
+      font-size: 14px;
+      color: rgba(255, 255, 255, 0.7);
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+    }
+
+    .controls i {
+      font-size: 22px;
+      cursor: pointer;
+      color: white;
+      transition: all 0.2s ease;
+    }
+
+    .controls i:hover {
+      color: #1db954;
+    }
+
+    #shuffle.active, #repeat.active {
+      color: #1db954;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 100px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 12px 25px;
+      background: rgba(20, 25, 45, 0.95);
+      border-radius: 25px;
+      color: #fff;
+      opacity: 0;
+      transition: 0.3s;
+      backdrop-filter: blur(15px);
+      box-shadow: 0 5px 20px rgba(0, 0, 0, 0.3);
+      z-index: 10002;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 768px) {
+      .search-filter {
+        padding: 15px;
+      }
+      
+      .song-list {
+        margin-top: 100px;
+      }
+      
+      .music-player {
+        padding: 12px 15px;
+      }
+      
+      .controls {
+        gap: 10px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- FIXED SEARCH BAR -->
+  <div class="search-filter">
+    <input type="text" id="searchInput" placeholder="Search songs or artists...">
+
+    <div class="filter-dropdown">
+      <button class="filter-btn" id="filterBtn">
+        <i class="ri-filter-3-line"></i>
+      </button>
+
+      <div class="filter-menu" id="filterMenu">
+        <button data-filter="all">All Songs</button>
+        <button data-filter="artist">Filter by Artist</button>
+        <button data-filter="title">Filter by Song Name</button>
+        <button data-filter="alphabetical">Alphabetical</button>
+        <button data-filter="mostListened">Most Listened</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SONG LIST -->
+  <div class="song-list" id="songList"></div>
+
+  <!-- PLAYER -->
+  <div class="music-player">
+    <div class="progress-container" id="progressContainer">
+      <div class="progress-bar" id="progress"></div>
+    </div>
+
+    <div class="music-info">
+      <div class="music-cover">
+        <img id="cover" src="/assets/img_1_1755966895679.jpg">
+      </div>
+      <div class="music-details">
+        <h4 id="title">Select a song</h4>
+        <p id="artist">Artist</p>
+      </div>
+    </div>
+
+    <div class="controls">
+      <i class="ri-shuffle-line" id="shuffle"></i>
+      <i class="ri-skip-back-line" id="prev"></i>
+      <i class="ri-play-fill" id="play"></i>
+      <i class="ri-pause-fill" id="pause" style="display:none"></i>
+      <i class="ri-skip-forward-line" id="next"></i>
+      <i class="ri-repeat-line" id="repeat"></i>
+    </div>
+  </div>
+
+  <div id="toast" class="toast">Link copied!</div>
+
+  <audio id="audio"></audio>
+
+  <script src="music.js" type="text/javascript" charset="utf-8"></script>
+  <script>
+    // Sample music data - replace with your actual data
+    
+    const songList = document.getElementById("songList");
+    const searchInput = document.getElementById("searchInput");
+    const filterBtn = document.getElementById("filterBtn");
+    const filterMenu = document.getElementById("filterMenu");
+
+    const audio = document.getElementById("audio");
+    const title = document.getElementById("title");
+    const artist = document.getElementById("artist");
+    const cover = document.getElementById("cover");
+
+    const playBtn = document.getElementById("play");
+    const pauseBtn = document.getElementById("pause");
+    const nextBtn = document.getElementById("next");
+    const prevBtn = document.getElementById("prev");
+    const shuffleBtn = document.getElementById("shuffle");
+    const repeatBtn = document.getElementById("repeat");
+    const progress = document.getElementById("progress");
+    const progressContainer = document.getElementById("progressContainer");
+
+    const toast = document.getElementById("toast");
+
+    let currentIndex = 0;
+    let isShuffle = false;
+    let isRepeat = false;
+    let currentFilter = "all";
+    let isPlaying = false;
+
+    let listenStats = JSON.parse(localStorage.getItem("listenStats")) || {};
+
+    /* Toggle Filter Menu */
+    filterBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      filterMenu.classList.toggle("show");
+    });
+
+    // Close filter menu when clicking outside
+    document.addEventListener("click", () => {
+      filterMenu.classList.remove("show");
+    });
+
+    /* Handle filter selection */
+    filterMenu.querySelectorAll("button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        currentFilter = btn.dataset.filter;
+        applyFilters();
+        filterMenu.classList.remove("show");
+      });
+    });
+
+    /* Display Songs */
+    function displaySongs(list = songs) {
+      songList.innerHTML = "";
+      list.forEach((song, index) => {
+        const item = document.createElement("div");
+        item.classList.add("song-item");
+        if (index === currentIndex && isPlaying) {
+          item.classList.add("active");
+        }
+
+        item.innerHTML = `
+          <img src="${song.cover}">
+          <div class="song-details">
+            <h3>${song.title}</h3>
+            <p>${song.artist}</p>
+          </div>
+        `;
+
+        item.addEventListener("click", () => {
+          currentIndex = songs.indexOf(song);
+          loadSong(currentIndex);
+          audio.play();
+          playBtn.style.display = "none";
+          pauseBtn.style.display = "inline";
+          isPlaying = true;
+          updateListen(song);
+          updateActiveSong();
+        });
+
+        item.addEventListener("dblclick", () => shareSong(song));
+
+        songList.appendChild(item);
+      });
+    }
+
+    function updateActiveSong() {
+      document.querySelectorAll('.song-item').forEach(item => {
+        item.classList.remove('active');
+      });
+      
+      if (songList.children[currentIndex]) {
+        songList.children[currentIndex].classList.add('active');
+      }
+    }
+
+    function loadSong(i) {
+      const s = songs[i];
+      cover.src = s.cover;
+      title.textContent = s.title;
+      artist.textContent = s.artist;
+      audio.src = s.src;
+      currentIndex = i;
+      updateActiveSong();
+    }
+
+    function updateListen(song) {
+      listenStats[song.title] = (listenStats[song.title] || 0) + 1;
+      localStorage.setItem("listenStats", JSON.stringify(listenStats));
+    }
+
+    function shareSong(song) {
+      const fullUrl = `${window.location.origin}${song.src}`;
+      if (navigator.share) {
+        navigator.share({ title: song.title, url: fullUrl });
+      } else {
+        navigator.clipboard.writeText(fullUrl);
+        toast.textContent = "Link Copied: " + fullUrl;
+        toast.classList.add("show");
+        setTimeout(() => toast.classList.remove("show"), 2000);
+      }
+    }
+
+    /* Search */
+    searchInput.addEventListener("input", applyFilters);
+
+    function applyFilters() {
+      let q = searchInput.value.toLowerCase();
+
+      let f = songs.filter(s => 
+        s.title.toLowerCase().includes(q) || 
+        s.artist.toLowerCase().includes(q)
+      );
+
+      if (currentFilter === "artist") f.sort((a,b)=>a.artist.localeCompare(b.artist));
+      if (currentFilter === "title" || currentFilter==="alphabetical") f.sort((a,b)=>a.title.localeCompare(b.title));
+      if (currentFilter === "mostListened") f.sort((a,b)=>(listenStats[b.title]||0)-(listenStats[a.title]||0));
+
+      displaySongs(f);
+    }
+
+    /* Player Buttons */
+    playBtn.onclick = () => { 
+      audio.play(); 
+      playBtn.style.display="none"; 
+      pauseBtn.style.display="inline"; 
+      isPlaying = true;
+      updateActiveSong();
+    }
+    
+    pauseBtn.onclick = () => { 
+      audio.pause(); 
+      pauseBtn.style.display="none"; 
+      playBtn.style.display="inline"; 
+      isPlaying = false;
+      updateActiveSong();
+    }
+
+    nextBtn.onclick = () => {
+      currentIndex = isShuffle ? Math.floor(Math.random()*songs.length) : (currentIndex+1)%songs.length;
+      loadSong(currentIndex);
+      audio.play();
+      playBtn.style.display = "none";
+      pauseBtn.style.display = "inline";
+      isPlaying = true;
+    }
+
+    prevBtn.onclick = () => {
+      currentIndex = (currentIndex - 1 + songs.length) % songs.length;
+      loadSong(currentIndex);
+      audio.play();
+      playBtn.style.display = "none";
+      pauseBtn.style.display = "inline";
+      isPlaying = true;
+    }
+
+    shuffleBtn.onclick = () => {
+      isShuffle = !isShuffle;
+      shuffleBtn.classList.toggle("active", isShuffle);
+    }
+
+    repeatBtn.onclick = () => {
+      isRepeat = !isRepeat;
+      repeatBtn.classList.toggle("active", isRepeat);
+    }
+
+    // Progress bar click to seek
+    progressContainer.addEventListener("click", (e) => {
+      const width = progressContainer.clientWidth;
+      const clickX = e.offsetX;
+      const duration = audio.duration;
+      
+      audio.currentTime = (clickX / width) * duration;
+    });
+
+    audio.addEventListener("timeupdate", () => {
+      const progressPercent = (audio.currentTime / audio.duration) * 100;
+      progress.style.width = `${progressPercent}%`;
+    });
+
+    audio.addEventListener("ended", () => {
+      if (isRepeat) {
+        audio.currentTime = 0;
+        audio.play();
+      } else {
+        nextBtn.click();
+      }
+    });
+
+    // Initialize
+    displaySongs();
+  </script>
+</body>
+</html>
